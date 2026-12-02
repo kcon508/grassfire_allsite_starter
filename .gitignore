@@ -9,6 +9,21 @@
 # User-specific files
 .Ruserdata
 
+# Personal setup settings 
+# (specific local paths to project directory, theme changes, etc.)
+run_settings_*.R
+
+# Mac-specific files
+*.DS_Store
+
+# Raster files, generated figures and maps (should store in SharePoint, not Git)
+*.tif
+*.tiff
+*.png
+*.jpg
+*.jpeg
+*.pdf
+
 # Example code in package build process
 *-Ex.R
 
