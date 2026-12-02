@@ -17,9 +17,10 @@ Local Project Root (configure in proj_settings_XXX.R)
         fuel/
             raw/
             processed/
-        spatial/
-            landfire/
-            sentinel/
+            
+    cleanup/
+        scripts/
+        int_data/
 
     shared_scripts/
         01_epicollect_processing.R

@@ -12,7 +12,8 @@ project.dirs<-c(
   "shared_data","shared_data/raw","shared_data/processed",
   "shared_scripts",
   "sp_interp_clustering","sp_interp_clustering/scripts","sp_interp_clustering/data","sp_interp_clustering/outputs",
-  "temp_project","temp_project/scripts","temp_project/data","temp_project/outputs"
+  "temp_project","temp_project/scripts","temp_project/data","temp_project/outputs",
+  "cleanup","cleanup/scripts","cleanup/int_data"
 )
 
 # loop through to create folders (if they don't already exist), add a .gitkeep to each so Git sees the folders for now (these can be deleted later)
