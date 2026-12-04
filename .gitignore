@@ -2,6 +2,7 @@
 # Ignore credential files
 ec_credentials.R
 *[cC]redentials.R
+google_drive.R
 
 # Mac-specific files
 *.DS_Store
