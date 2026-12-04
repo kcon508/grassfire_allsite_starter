@@ -3,7 +3,7 @@
 
 # When cleaned (but non-scaled or otherwise changed) biomass data combined w/ epicollect raw data is ready, insert data into CHECKS code to find potential missed problems -- return to epicollect or combining code to fix these errors, and repeat checks until all clear
 
-### come back to this -- make this a function (then people can just check it on their epicollect processing )
+### come back to this -- make this a function/script w/ stops to check formatting and common errors/make data compatiable with the rest of scripts downstream 
 
 
 library(tidyverse)
