@@ -1,107 +1,132 @@
 ############ Access and Download Epicollect Data ##############
-# This script is currently a placeholder for updating to access Epicollect data directly from project.
-# Steps in this script should download data from online project (so manual downloads are not required and we can timestamp when data was taken) and compare new downloads w/ previous versions to identify new rows.
-# contact: kcondon@illinois.edu
-# 2026 Dec 02
+# code for pulling epicollect data direct from online private project
 
-####### placeholder online access code -- note raw data should be downloaded as "epicollect_raw_XXXXXXXX.csv" (filled w/ current 8-digit date) into shared_data/raw 
+# prereq: 
+# # on LOCAL ONLY, "ec_credentials.R" should contain ec_client_id and ec_client_secret (access via online project > Details > Apps)
+# # on LOCAL ONLY, "google_drive.R" should contain drive_email (this email must have EDIT access to the project Google Drive) and Google Drive folder ID's (name w/ folder name from Drive) 
 
-# library(httr)
-# library(jsonlite) # if needing json format
-# 
-# cID<-"999"      # client ID
-# secret<- "F00HaHa00G" # client secret
-# proj.slug<- "YourProjectSlug" # project slug
-# form.ref<- "YourFormRef" # form reference
-# branch.ref<- "YourFromRef+BranchExtension" # branch reference
-# 
-# res <- POST("https://five.epicollect.net/api/oauth/token",
-#             body = list(grant_type = "client_credentials",
-#                         client_id = cID,
-#                         client_secret = secret))
-# http_status(res)
-# token <- content(res)$access_token
-# 
-# # url.form<- paste("https://five.epicollect.net/api/export/entries/", proj.slug, "?map_index=0&form_ref=", form.ref, "&format=json", sep= "") ## if using json
-# url.form<- paste("https://five.epicollect.net/api/export/entries/", proj.slug, "?map_index=0&form_ref=", form.ref, "&format=csv&headers=true", sep= "")
-# 
-# res1<- GET(url.form, add_headers("Authorization" = paste("Bearer", token)))
-# http_status(res1)
-# # ct1<- fromJSON(rawToChar(content(res1))) ## if using json
-# ct1<- read.csv(res1$url)
-# str(ct1)
-# 
-# # url.branch<- paste("https://five.epicollect.net/api/export/entries/", proj.slug, "?map_index=0&branch_ref=", branch.ref, "&format=json&per_page=500", sep= "") ## if using json; pushing max number of records from default 50 to 500
-# url.branch<- paste("https://five.epicollect.net/api/export/entries/", proj.slug, "?map_index=0&branch_ref=", branch.ref, "&format=csv&headers=true", sep= "")
-# 
-# res2<- GET(url.branch, add_headers("Authorization" = paste("Bearer", token)))
-# http_status(res2)
-# ct2<- read.csv(res2$url)
-# # ct2<- fromJSON(rawToChar(content(res2))) ## if using json
-# str(ct2)
+# following Epicollect user guide (and source code: https://gist.github.com/mirko77/3f4a101cd4a77e2ae3e760d44d18d901)
 
-### temporary manual access
-library(jsonlite)
-library(tidyverse)
+library(httr) # need for both parts
 
-initial<-read.csv("shared_data/raw/epicollect_raw_12022026.csv",header=TRUE,check.names=FALSE)
-glimpse(initial)
+# Part 1: csv file download ========================================================
+if(!file.exists("setup_scripts/ec_credentials.R")){
+  stop("ec_credentials.R not found\nec_credentials.R has not yet been made on local machine; create ec_credentials.R with ec_client_id and ec_client_secret\nAccess credentials through epiCollect project site > Details > Apps\n    *OR*\nec_credentials.R is not located in the project root")
+}
+source("setup_scripts/ec_credentials.R")
 
-# extract lat/long from epicollect + plot ID's
-cleanup<-initial%>%
-  rename(
-    "grazing_severity"=`14_If_ungulate_grazi`,
-    "soil_surf_crown_hits"=`31_Soil_surface_crow`)%>%
-  filter(!ec5_uuid %in% c(
-    # test entries
-    "f39797e3-be6e-421f-9022-711fbe632b60",
-    "2ae28f5d-45e6-4ca4-a350-3988bce6ac40"
-  ))
+# set info from ec_credentials.R
+cID<-ec_client_id  # client ID 
+secret<- ec_client_secret # client secret 
+
+# set info from epicollect project > Details > API
+proj.slug<-"grassfire-fuel-survey-field-data" # project slug
+form.ref<-"48164132cb5f46659b4a57b9b6fc6a4b_6a26ef6d11752" # form reference
+
+# get access info for private project
+proj <- POST("https://five.epicollect.net/api/oauth/token",
+            body = list(grant_type = "client_credentials",
+                        client_id = cID,
+                        client_secret = secret))
+http_status(proj)
+token <- content(proj)$access_token # NOTE: access tokens expire after 2 hrs
+
+# set up request info 
+url.form <-paste("https://five.epicollect.net/api/export/entries/",
+                proj.slug,
+                "?map_index=1&form_ref=", # map_index=1 chooses the custom (cleaner) column headings (0 uses EC5_AUTO)
+                form.ref,
+                "&format=csv&headers=true",
+                sep= "")
+
+# make request w/ access token & read csv from that pull
+per.page<-500 # set rows of data to download per page
+dat_pages<-list() # set up empty list for pages to download
+
+for (page in 1:50){
+  # pull per.page # of rows from each page 1-50, one at a time (break below stops after last pg with data)
+  pull <- GET(paste(url.form,
+                    "&per_page=",per.page,
+                    "&page=",page,sep=""), 
+              add_headers("Authorization" = paste("Bearer", token)))
+  stop_for_status(pull)
   
-glimpse(cleanup)
+  # check data on page
+  page_dat <- read.csv(text = content(pull, as = "text"))
+  
+  # if page has no data, stop the loop there
+  if(nrow(page_dat)==0) break
+  
+  # continuing when there is data in the page, add those rows to data
+  dat_pages[[page]]<-page_dat
+  message("Epicollect page ",page," downloaded ",nrow(page_dat)," entries")
+  
+  # if that page had less than per.page # of entries, stop now that those have been saved before moving on to next page
+  if(nrow(page_dat)<per.page) break
+}
 
-table(cleanup$site_name_common, useNA = "ifany")
-table(cleanup$site_name_other, useNA = "ifany")
-table(cleanup$UTM_Zone_plot_location, useNA = "ifany")
+# combine multiple pages of data
+ec_dat<-do.call(rbind,dat_pages)
+rownames(ec_dat)<-NULL
 
-cleanup<-cleanup%>%
-  mutate(site_name_clean=case_when(
-    site_name_common %in% c("Boulder","Rita Blanca") ~ site_name_common,
-    site_name_other %in% c("boulder","Boulder") ~ "Boulder",
-    site_name_other %in% c("Konza","Komza") ~ "Konza",
-    site_name_other == "Kiowa" ~ "Kiowa",
-    site_name_other == "RB" ~ "Rita Blanca",
-    site_name_other %in% c("Salina","Saline") ~ "Saline",
-    TRUE ~ NA))
+message(nrow(ec_dat)," total entries download -- should match full epicollect entries over all time")
+str(ec_dat)
 
-cleanup%>%
-  filter(is.na(site_name_clean)) # none left
+# export to version control 
+raw_file <- file.path("shared_data", "raw", "epicollect_raw.csv")
+write.csv(ec_dat, raw_file, row.names = FALSE, na = "")
 
-# get stand height, litter height
-calcs.check<-cleanup%>%
-  mutate(stand_av=rowSums(select(.,stand_height_1,stand_height_2,stand_height_3,stand_height_4),na.rm = FALSE)/4)%>%
-  mutate(litter_av=rowSums(select(.,lit_height_1,lit_height_2,lit_height_3,lit_height_4),na.rm = FALSE)/4)
-calcs.check
+# Part 2: update photos each time new data is fetched ==============================
+if(!file.exists("setup_scripts/google_drive.R")){
+  stop("google_drive.R not found\ngoogle_drive.R has not yet been made on local machine; create google_drive.R with correct email and folder ID's\n    *OR*\ngoogle_drive.R is not located in ./setup_scripts")
+}
+source("setup_scripts/google_drive.R")
 
-calcs.check%>%
-  filter(is.na(stand_av)|is.na(litter_av)) # no missing litter or stand measurements
+# set info from google_drive.R 
+library(googledrive)
+# drive_auth(email=drive_email) # run this line if you need to reconnect/switch google accounts (opens browser) or enter # if prompted for correct account
+sub_folders<-drive_ls(as_id(epicollect_photos),type="folder") # main folder is epicollect_photos (using ID from google_drive.R)
 
-calcs<-calcs.check
+# connect folder names with csv column names (folder = "column_in_csv")
+photo_cols<-c(plot_photos="plot_photo",landscape_photos="landscape_photo")
+
+for (f in names(photo_cols)){
+  # one sub folder at a time
+  sub_fold<-sub_folders[sub_folders$name == f,]
+  if (nrow(sub_fold)!=1) stop("Folder ",f, " not found: Check Google Drive for duplicate or mis-named folders")
+  
+  # pull out corresponding data column (with photo names in it) from ec_dat
+  photos<-ec_dat[[photo_cols[[f]]]]
+  all_photos<-unique(photos[!is.na(photos) & photos !=""])
+  new_photos<-setdiff(all_photos, drive_ls(sub_fold)$name)
+  message(f,": ", length(new_photos)," new photos found")
+  
+  for (p in new_photos){
+    # set up url and project info
+    photo_form<-paste("https://five.epicollect.net/api/export/media/", proj.slug, "?type=photo&format=entry_original&name=",p,sep="")
+    
+    # setup temporary path for photo b/f drive upload
+    tmp<-file.path(tempdir(),p)
+    
+    # pull photo (whichever `p` row in the csv we are on)
+    photos_pull<-GET(photo_form,
+                     add_headers(Authorization=paste("Bearer",token)),
+                     write_disk(tmp,overwrite=TRUE))
+
+    stop_for_status(photos_pull)
+    
+    # add photo to google drive
+    drive_upload(tmp,path=sub_fold)
+    unlink(tmp)
+    Sys.sleep(5) # pause for 5 seconds between photos - Epicollect API only allows for 30 requests per minute for media files
+  }
+}
 
 
-# check sample dates vs. record dates
-glimpse(calcs)
 
-dates<-calcs%>%
-  mutate(sample_date_corrected=lubridate::dmy(sample_date))
 
-dates.check<-dates%>%
-  mutate(created_date=as.Date(lubridate::ymd_hms(created_at)),
-         days_diff=(created_date-sample_date_corrected))%>%
-  filter(days_diff != 0) # only 1 row w/ 1 day difference -- that's fine
-dates.check
 
-view(dates)
-# export (only slightly) cleaner csv
-write.csv(dates,file="shared_data/processed/epicollect_12022026_basic_clean.csv",row.names=FALSE)
-view(dates)
+
+
+
+
