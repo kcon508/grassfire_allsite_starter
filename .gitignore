@@ -1,5 +1,20 @@
 
+# Ignore credential files
+ec_credentials.R
+*[cC]redentials.R
 
+# Mac-specific files
+*.DS_Store
+
+# Raster files, generated figures and maps (should store in SharePoint, not Git, if they need to be saved)
+*.tif
+*.tiff
+*.png
+*.jpg
+*.jpeg
+*.pdf
+
+### R proj template ignore defaults (slightly modified for additional files)
 # History files
 .Rhistory
 .Rapp.history
@@ -10,21 +25,6 @@
 
 # User-specific files
 .Ruserdata
-
-# Personal setup settings 
-# (specific local paths to project directory, theme changes, etc.)
-run_settings_*.R
-
-# Mac-specific files
-*.DS_Store
-
-# Raster files, generated figures and maps (should store in SharePoint, not Git)
-*.tif
-*.tiff
-*.png
-*.jpg
-*.jpeg
-*.pdf
 
 # Example code in package build process
 *-Ex.R
