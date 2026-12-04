@@ -125,11 +125,10 @@ for (f in names(photo_cols)){
 
 ## put all unknown species into a folder together (inner loop above only)
 # check new unknown species photos that have been uploaded
-unk_cols<-unlist(c(ec_dat[c("unk_sp_1_photo","unk_sp_2_photo","unk_sp_3_photo","unk_sp_4_photo")]))
+unk_cols<-unlist(ec_dat[c("unk_sp_1_photo","unk_sp_2_photo","unk_sp_3_photo","unk_sp_4_photo")])
 all_unknowns<-unique(unk_cols[!is.na(unk_cols) & unk_cols!=""])
-unk_sub_folder<-drive_ls(as_id(epicollect_unk_sp_photos),type="folder")
 
-new_unk_sps<-setdiff(all_unknowns, drive_ls(unk_sub_folder)$name)
+new_unk_sps<-setdiff(all_unknowns, drive_ls(as_id(epicollect_unk_sp_photos))$name)
 message(length(new_unk_sps)," new unknown species photos found across all unk_sp... columns")
 
 # run the loop to download any new unknown species photos
@@ -148,14 +147,7 @@ for (p in new_unk_sps){
   stop_for_status(unk_photos_pull)
   
   # add photo to google drive
-  drive_upload(unk_tmp,path=unk_sub_folder)
+  drive_upload(unk_tmp,path=as_id(epicollect_unk_sp_photos))
   unlink(unk_tmp)
   Sys.sleep(5) # pause for 5 seconds between photos - Epicollect API only allows for 30 requests per minute for media files
 }
-
-
-
-
-
-
-
