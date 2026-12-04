@@ -1,3 +1,5 @@
+
+
 # History files
 .Rhistory
 .Rapp.history
@@ -35,6 +37,7 @@ run_settings_*.R
 
 # RStudio files
 .Rproj.user/
+*.Rproj
 
 # produced vignettes
 vignettes/*.html
